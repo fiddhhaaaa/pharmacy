@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharmacy Prediction Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Pharmacy Demand Prediction</h1>
+
+        <!-- File Upload Section -->
+        <div class="upload-section">
+            <input type="file" id="csvFile" accept=".csv">
+            <button id="uploadBtn">Upload CSV & Predict</button>
+        </div>
+
+        <!-- Dashboard Section -->
+        <div class="dashboard-section">
+            <h2>Prediction Summary</h2>
+            <table id="dashboardTable">
+                <thead>
+                    <tr>
+                        <th>Medicine Name</th>
+                        <th>Predicted Demand</th>
+                        <th>Reorder Level</th>
+                        <th>Current Stock</th>
+                        <th>Stock Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Filled dynamically -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Upload CSV and get predictions
+        async function uploadFile(file) {
+            const formData = new FormData();
+            formData.append("file", file);
+
+            try {
+                const response = await fetch("/api/predictions/upload", {
+                    method: "POST",
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    alert("Failed to upload CSV");
+                    return;
+                }
+
+                const data = await response.json();
+                displayDashboard(data.predictions);
+            } catch (err) {
+                alert("Error: " + err.message);
+            }
+        }
+
+        function displayDashboard(predictions) {
+            const table = document.getElementById("dashboardTable");
+            const tbody = table.querySelector("tbody");
+            tbody.innerHTML = ""; // Clear previous rows
+        
+            predictions.forEach(pred => {
+                const row = document.createElement("tr");
+                row.innerHTML = `
+                    <td>${pred.Product}</td>
+                    <td>${pred.Next_Predicted_Quantity}</td>
+                    <td>${pred.reorder_level}</td>
+                    <td>${pred.current_stock || 0}</td>
+                    <td>${pred.stock_status || 'N/A'}</td>
+                    <td>${pred.Next_Predicted_Week}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        // Upload button click
+        document.getElementById("uploadBtn").addEventListener("click", () => {
+            const fileInput = document.getElementById("csvFile");
+            if (fileInput.files.length === 0) {
+                alert("Please select a CSV file");
+                return;
+            }
+            uploadFile(fileInput.files[0]);
+        });
+    </script>
+</body>
+</html>
